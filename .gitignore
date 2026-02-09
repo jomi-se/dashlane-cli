@@ -18,3 +18,5 @@ build
 template.txt
 output.txt
 test.js
+.envrc
+.dir-locals.el
