@@ -84,7 +84,6 @@ export const listPublicAPITeamMembersHandler = async (
     const members = response.members;
 
     if (options.csv) {
-        // CSV is intended to be stable/machine-friendly; keep raw epoch values.
         logger.content(jsonToCsv(flattenJsonArrayOfObject(members as unknown as Record<string, any>[])));
         return;
     }
@@ -136,7 +135,6 @@ export const listPublicAPITeamMembersDeviceInformationHandler = async (options: 
     const devices = response.devices;
 
     if (options.csv) {
-        // CSV is intended to be stable/machine-friendly; keep raw epoch values.
         logger.content(jsonToCsv(flattenJsonArrayOfObject(devices as unknown as Record<string, any>[])));
         return;
     }

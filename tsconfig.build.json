@@ -5,5 +5,5 @@
         "noEmit": true,
         "stripInternal": true
     },
-    "exclude": ["./documentation/**/*", "./scripts/**/*"]
+    "exclude": ["./documentation/**/*", "./scripts/**/*", "./test/**/*"]
 }

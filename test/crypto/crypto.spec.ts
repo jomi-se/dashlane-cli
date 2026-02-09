@@ -1,8 +1,8 @@
 import { assert } from 'chai';
 import crypto from 'crypto';
-import { decrypt } from './decrypt.js';
-import { encryptAesCbcHmac256 } from './encrypt.js';
-import { deserializeEncryptedData } from './encryptedDataDeserialization.js';
+import { decrypt } from '../../src/modules/crypto/decrypt.js';
+import { encryptAesCbcHmac256 } from '../../src/modules/crypto/encrypt.js';
+import { deserializeEncryptedData } from '../../src/modules/crypto/encryptedDataDeserialization.js';
 
 describe('Encrypt and decrypt using random symmetric key', () => {
     it('ciphering params parsed after encryption are correct', () => {
