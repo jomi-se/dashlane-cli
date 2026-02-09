@@ -2,7 +2,6 @@ import { Response, HTTPError } from 'got';
 import { Authentication, postRequestAPI } from '@dashlane/apiconnect-worker';
 import { CLI_VERSION, cliVersionToString } from './cliVersion.js';
 import { gotImplementation } from './utils/index.js';
-import { logger } from './logger.js';
 
 interface RequestApi {
     payload: Record<string, unknown>;
@@ -24,6 +23,17 @@ class DashlaneApiError extends Error {
         this.type = details.type;
     }
 }
+
+const tryParseDashlaneApiError = (body: unknown): DashlaneApiError | null => {
+    if (typeof body !== 'string') return null;
+    try {
+        const parsed = JSON.parse(body) as DashlaneApiErrorResponse;
+        const details = parsed.errors?.[0];
+        return details ? new DashlaneApiError(details) : null;
+    } catch {
+        return null;
+    }
+};
 
 /**
  * Don't report security issues for having this API keys here, this is expected
@@ -50,21 +60,19 @@ const requestApi = async <T>(params: RequestApi): Promise<T> => {
     } catch (error: unknown) {
         // Generate a DashlaneApiError if appropriate
         if (error instanceof HTTPError && typeof error.response?.body === 'string') {
-            let details;
-            try {
-                details = (JSON.parse(error.response.body) as DashlaneApiErrorResponse).errors[0];
-            } catch (parseError) {
-                logger.debug('Failed to parse error response', parseError);
-                throw error;
-            }
-            if (details) {
-                throw new DashlaneApiError(details);
+            const parsedError = tryParseDashlaneApiError(error.response.body);
+            if (parsedError) {
+                throw parsedError;
             }
         }
         throw error;
     }
 
     if (response.statusCode !== 200) {
+        const parsedError = tryParseDashlaneApiError(response.body);
+        if (parsedError) {
+            throw parsedError;
+        }
         throw new Error('Server responded an error : ' + response.body);
     }
     return (JSON.parse(response.body) as { data: T }).data;
@@ -131,4 +139,54 @@ export const requestEnrolledDeviceApi = async <T>(params: RequestEnrolledDeviceA
             ...enrolledTeamDeviceKeys,
         },
     });
+};
+
+export interface RequestPublicAPI {
+    path: string;
+    payload?: Record<string, unknown>;
+    method?: 'POST' | 'GET';
+    token?: string;
+}
+
+const getPublicAPIBaseUrl = (): string => {
+    if (process.env.DCLI_PUBLIC_API_BASE_URL) {
+        // Remove trailing slash
+        return process.env.DCLI_PUBLIC_API_BASE_URL.replace(/\/+$/, '');
+    }
+    if (process.env.DCLI_STAGING_HOST) {
+        return `https://${process.env.DCLI_STAGING_HOST}/public`;
+    }
+    return 'https://api.dashlane.com/public';
+};
+
+export const requestPublicAPI = async <T>(params: RequestPublicAPI): Promise<T> => {
+    const { path, payload = {}, method = 'POST', token } = params;
+    const baseUrl = getPublicAPIBaseUrl();
+    const requestPath = path.startsWith('/') ? path.slice(1) : path;
+    const url = `${baseUrl}/${requestPath}`;
+
+    const response = await gotImplementation({
+        method,
+        url,
+        json: payload,
+        headers: {
+            ...(token
+                ? {
+                      Authorization: `Bearer ${token}`,
+                  }
+                : {}),
+            // Keep parity with authenticated API requests for observability/debugging.
+            'user-agent': `Dashlane CLI v${cliVersionToString(CLI_VERSION)}`,
+        },
+    });
+
+    if (response.statusCode !== 200) {
+        const parsedError = tryParseDashlaneApiError(response.body);
+        if (parsedError) {
+            throw parsedError;
+        }
+        throw new Error('Server responded an error : ' + response.body);
+    }
+
+    return (JSON.parse(response.body) as { data: T }).data;
 };

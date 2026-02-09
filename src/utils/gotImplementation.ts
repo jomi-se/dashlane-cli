@@ -20,9 +20,10 @@ const makeDashlaneClientAgent = () =>
     });
 
 export const gotImplementation = (options: RequestFunctionOptions) => {
-    const { headers, json, url } = options;
+    const { headers, json, url, method } = options;
 
-    return got.post(url, {
+    return got(url, {
+        method: method ?? 'POST',
         headers: {
             ...headers,
             ...(process.env.CLOUDFLARE_SERVICE_TOKEN_ACCESS ? makeStagingCloudflareHeaders() : {}),

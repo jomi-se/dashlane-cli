@@ -8,7 +8,7 @@ export * from './logout.js';
 export * from './teamMcp.js';
 export * from './passwords.js';
 export * from './read.js';
-export * from './publicAPI.js';
+export * from './public-api/index.js';
 export * from './secrets.js';
 export * from './secureNotes.js';
 export * from './sync.js';

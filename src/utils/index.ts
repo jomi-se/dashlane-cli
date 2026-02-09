@@ -8,3 +8,4 @@ export * from './secretTransformation.js';
 export * from './stagingCheck.js';
 export * from './strings.js';
 export * from './enrolledTeamDeviceCredentials.js';
+export * from './publicAPIToken.js';
